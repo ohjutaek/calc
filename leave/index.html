@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>연차수당 계산기</title>
+
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, money tool for part-time workers
+   IDEA a payslip: gross at top, each deduction line, take-home at the bottom
+   PICTURE one long horizontal bar of the month's pay split into take-home and each deduction, live
+   COLOUR deep sea ground band, white panels, sky for take-home, signal pink for tax
+   TYPE Hanken Grotesk light for big figures + Noto Sans KR text
+   LAYOUT laptop: inputs left, payslip result right; phone: title, bar, inputs, payslip */
+:root{color-scheme:light dark;--sea:#0a2540;--sky:#8fd3ff;--pink:#ff5c8a;--bg:light-dark(#f4f7fb,#07182b);--card:light-dark(#ffffff,#0f2740);--ink:light-dark(#0a2540,#e8f1fb);--mute:light-dark(#4b5d73,#a9bccf);--line:light-dark(#dbe3ec,#1f3a57)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;margin:0}
+.top{background:var(--sea);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px);padding-bottom:28px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font:700 clamp(28px,4.4vw,44px)/1.1 "Noto Sans KR",sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+.sub{color:#cfe3f5;margin:0;font-size:15px}
+.big{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin:22px 0 12px}
+.big b{font:300 clamp(40px,7vw,72px)/1 "Hanken Grotesk",sans-serif;letter-spacing:-.02em;color:var(--sky);white-space:nowrap}
+.big span{color:#cfe3f5;font-size:15px}
+.bar{display:flex;height:34px;border-radius:6px;overflow:hidden;background:#123456}
+.bar i{display:block;height:100%;transition:width .35s}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;color:#cfe3f5}
+.legend s{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;text-decoration:none;vertical-align:-1px}
+.main{padding-block:28px 48px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+@media(min-width:820px){.grid{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px}
+.panel h2{font-size:18px;margin:0 0 14px}
+label{display:block;font-weight:500;font-size:15px;margin:14px 0 6px}
+.row{display:flex;gap:8px;align-items:center}
+input[type=number],select{font:16px "Noto Sans KR",sans-serif;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.unit{white-space:nowrap;color:var(--mute);font-size:14px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1;font:500 15px "Noto Sans KR",sans-serif;padding:10px;border:0;background:transparent;color:var(--ink);cursor:pointer;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--sea);color:#fff}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.presets button{font:14px "Noto Sans KR",sans-serif;padding:8px 12px;border:1px solid var(--line);border-radius:20px;background:transparent;color:var(--ink);cursor:pointer}
+.presets button:hover,.seg button:hover{outline:2px solid var(--sky)}
+.hint{color:var(--mute);font-size:13px;margin:6px 0 0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td{padding:9px 4px;border-bottom:1px solid var(--line)}
+td:last-child{text-align:right;white-space:nowrap}
+tr.tot td{font-weight:700;border-bottom:2px solid var(--ink)}
+tr.net td{font-weight:700;font-size:18px;color:light-dark(#0b4f8a,var(--sky));border-bottom:0}
+.rate{color:var(--mute);font-size:13px;margin-left:6px}
+.yr{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin-top:16px}
+.yr div{background:var(--bg);border-radius:8px;padding:10px 12px}
+.yr small{display:block;color:var(--mute);font-size:13px}
+.yr b{font:500 20px "Hanken Grotesk",sans-serif;white-space:nowrap}
+.warn{color:var(--pink);font-size:13px;margin:10px 0 0}
+details{margin-top:20px;color:var(--mute);font-size:14px}
+details li{margin:4px 0}
+
+.chk{display:flex;gap:10px;align-items:center;margin-top:14px;font-size:15px}
+.chk input{width:22px;height:22px}
+</style>
+</head><body>
+<header class="top"><div class="wrap">
+<h1>연차수당 계산기</h1>
+<p class="sub">월 통상임금(또는 시급)과 남은 연차 일수를 넣으면 받을 연차수당을 바로 계산해요.</p>
+<div class="big"><b id="big">0원</b><span id="bigSub">남은 연차 수당</span></div>
+<div class="bar" id="bar" role="img" aria-label="연차 사용 막대"></div>
+<div class="legend" id="legend"></div>
+</div></header>
+<main class="main"><div class="wrap grid">
+<section class="panel" aria-label="입력">
+<h2>내 조건</h2>
+<div class="seg" role="group" aria-label="입력 방식"><button id="mMon" aria-pressed="true">월 통상임금으로</button><button id="mHr" aria-pressed="false">시급으로</button></div>
+<div id="boxMon"><label for="mon">월 통상임금 (기본급 + 매달 고정 수당)</label>
+<div class="row"><input id="mon" type="number" inputmode="numeric" min="0" step="10" value="300"><span class="unit">만 원</span></div>
+<div class="presets"><button data-m="223.63">최저임금 월급</button><button data-m="250">250만</button><button data-m="300">300만</button><button data-m="400">400만</button><button data-m="500">500만</button></div>
+<p class="hint">식대·교통비 같은 실비는 보통 빼요. 통상시급 = 월 통상임금 ÷ 209시간</p></div>
+<div id="boxHr" hidden><label for="hr">통상시급</label>
+<div class="row"><input id="hr" type="number" inputmode="numeric" min="0" step="10" value="10700"><span class="unit">원</span></div>
+<label for="dh">하루 소정근로시간</label>
+<div class="row"><input id="dh" type="number" inputmode="decimal" min="0" max="8" step="0.5" value="8"><span class="unit">시간</span></div></div>
+<label for="yrs">근속연수 (만 몇 년)</label>
+<select id="yrs"></select>
+<label for="used">올해 쓴 연차</label>
+<div class="row"><input id="used" type="number" inputmode="decimal" min="0" step="0.5" value="10"><span class="unit">일</span></div>
+<label class="chk"><input id="own" type="checkbox"> 남은 일수를 직접 넣을게요</label>
+<div id="boxLeft" hidden><label for="left">남은 연차</label>
+<div class="row"><input id="left" type="number" inputmode="decimal" min="0" step="0.5" value="5"><span class="unit">일</span></div></div>
+</section>
+<section class="panel" aria-label="결과">
+<h2>계산 결과</h2>
+<table><tbody id="tb"></tbody></table>
+<p class="warn" id="warn"></p>
+<div class="yr" id="yr"></div>
+<details><summary>계산 기준</summary><ul>
+<li>연차수당 = 통상시급 × 하루 소정근로시간(보통 8시간) × 남은 연차 일수</li>
+<li>통상시급 = 월 통상임금 ÷ 209시간 (주 40시간 기준)</li>
+<li>연차 일수: 1년 미만은 한 달 개근마다 1일(최대 11일), 1년 80% 이상 출근 시 15일, 3년차부터 2년마다 1일 추가, 최대 25일</li>
+<li>회사가 법정 절차로 연차 사용을 촉진했는데 쓰지 않았다면 수당이 없을 수 있어요. 퇴사 때 남은 연차는 정산 대상이에요</li>
+<li>상시 5인 미만 사업장은 연차 규정이 적용되지 않아요</li>
+<li>세전 금액이며 정보 제공용 계산이에요. 실제 금액은 회사 통상임금 범위와 취업규칙에 따라 달라질 수 있어요</li>
+</ul></details>
+</section>
+</div></main>
+<script>
+const $=id=>document.getElementById(id);let mode='mon';
+const fmt=n=>Math.round(n).toLocaleString('ko-KR')+'원';
+const ys=$('yrs');ys.innerHTML='<option value="0">1년 미만</option>'+Array.from({length:30},(_,i)=>`<option value="${i+1}">${i+1}년${i+1==30?' 이상':''}</option>`).join('');ys.value='3';
+function days(y){return y<1?11:Math.min(25,15+Math.floor((y-1)/2));}
+function calc(){
+ const y=+ys.value, total=days(y);
+ const hr=mode==='mon'?(+$('mon').value||0)*1e4/209:(+$('hr').value||0);
+ const dh=mode==='mon'?8:Math.min(+$('dh').value||0,8);
+ const day=Math.round(hr*dh);
+ const used=+$('used').value||0;
+ const left=$('own').checked?(+$('left').value||0):Math.max(total-used,0);
+ const pay=day*left;
+ $('big').textContent=fmt(pay);
+ $('bigSub').textContent=`남은 연차 ${left}일 수당`;
+ const u=Math.min(used,total), tot=total||1;
+ $('bar').innerHTML=$('own').checked?`<i style="width:100%;background:#ff5c8a"></i>`:`<i style="width:${u/tot*100}%;background:#8fd3ff"></i><i style="width:${left/tot*100}%;background:#ff5c8a"></i>`;
+ $('legend').innerHTML=$('own').checked?`<span><s style="background:#ff5c8a"></s>남은 연차 ${left}일</span>`:`<span><s style="background:#8fd3ff"></s>쓴 연차 ${u}일</span><span><s style="background:#ff5c8a"></s>남은 연차 ${left}일</span>`;
+ $('tb').innerHTML=`<tr><td>통상시급</td><td>${fmt(hr)}</td></tr><tr><td>하루치 <span class="rate">× ${dh}시간</span></td><td>${fmt(day)}</td></tr><tr><td>올해 생긴 연차 <span class="rate">${y<1?'1년 미만 최대':'근속 '+y+'년'}</span></td><td>${total}일</td></tr><tr><td>남은 연차</td><td>${left}일</td></tr><tr class="net"><td>연차수당 (세전)</td><td>${fmt(pay)}</td></tr>`;
+ $('warn').textContent=(!$('own').checked&&used>total)?'쓴 연차가 생긴 연차보다 많아요. 남은 일수를 직접 넣어 보세요.':'';
+ $('yr').innerHTML=`<div><small>연차 1일</small><b>${fmt(day)}</b></div><div><small>5일 남으면</small><b>${fmt(day*5)}</b></div><div><small>10일 남으면</small><b>${fmt(day*10)}</b></div>`;
+}
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{$('mon').value=b.dataset.m;calc();});
+function setMode(m){mode=m;$('mMon').setAttribute('aria-pressed',m==='mon');$('mHr').setAttribute('aria-pressed',m==='hr');$('boxMon').hidden=m!=='mon';$('boxHr').hidden=m!=='hr';calc();}
+$('mMon').onclick=()=>setMode('mon');$('mHr').onclick=()=>setMode('hr');
+$('own').addEventListener('input',()=>{$('boxLeft').hidden=!$('own').checked;calc();});
+['mon','hr','dh','yrs','used','left'].forEach(id=>$(id).addEventListener('input',calc));
+calc();
+</script>
+<p style="text-align:center;font-size:13px;color:#888;margin:24px 16px">정보 제공용 계산이며 실제 금액과 다를 수 있어요.</p>
+</body></html>
