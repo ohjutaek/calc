@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>2026 재산세 계산기</title>
+
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, money tool for homeowners
+   IDEA a payslip: gross at top, each deduction line, take-home at the bottom
+   PICTURE one long horizontal bar of the month's pay split into take-home and each deduction, live
+   COLOUR deep sea ground band, white panels, sky for take-home, signal pink for tax
+   TYPE Hanken Grotesk light for big figures + Noto Sans KR text
+   LAYOUT laptop: inputs left, payslip result right; phone: title, bar, inputs, payslip */
+:root{color-scheme:light dark;--sea:#0a2540;--sky:#8fd3ff;--pink:#ff5c8a;--bg:light-dark(#f4f7fb,#07182b);--card:light-dark(#ffffff,#0f2740);--ink:light-dark(#0a2540,#e8f1fb);--mute:light-dark(#4b5d73,#a9bccf);--line:light-dark(#dbe3ec,#1f3a57)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;margin:0}
+.top{background:var(--sea);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px);padding-bottom:28px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font:700 clamp(28px,4.4vw,44px)/1.1 "Noto Sans KR",sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+.sub{color:#cfe3f5;margin:0;font-size:15px}
+.big{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin:22px 0 12px}
+.big b{font:300 clamp(40px,7vw,72px)/1 "Hanken Grotesk",sans-serif;letter-spacing:-.02em;color:var(--sky);white-space:nowrap}
+.big span{color:#cfe3f5;font-size:15px}
+.bar{display:flex;height:34px;border-radius:6px;overflow:hidden;background:#123456}
+.bar i{display:block;height:100%;transition:width .35s}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;color:#cfe3f5}
+.legend s{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;text-decoration:none;vertical-align:-1px}
+.main{padding-block:28px 48px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+@media(min-width:820px){.grid{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px}
+.panel h2{font-size:18px;margin:0 0 14px}
+label{display:block;font-weight:500;font-size:15px;margin:14px 0 6px}
+.row{display:flex;gap:8px;align-items:center}
+input[type=number],select{font:16px "Noto Sans KR",sans-serif;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.unit{white-space:nowrap;color:var(--mute);font-size:14px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1;font:500 15px "Noto Sans KR",sans-serif;padding:10px;border:0;background:transparent;color:var(--ink);cursor:pointer;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--sea);color:#fff}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.presets button{font:14px "Noto Sans KR",sans-serif;padding:8px 12px;border:1px solid var(--line);border-radius:20px;background:transparent;color:var(--ink);cursor:pointer}
+.presets button:hover,.seg button:hover{outline:2px solid var(--sky)}
+.hint{color:var(--mute);font-size:13px;margin:6px 0 0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td{padding:9px 4px;border-bottom:1px solid var(--line)}
+td:last-child{text-align:right;white-space:nowrap}
+tr.tot td{font-weight:700;border-bottom:2px solid var(--ink)}
+tr.net td{font-weight:700;font-size:18px;color:light-dark(#0b4f8a,var(--sky));border-bottom:0}
+.rate{color:var(--mute);font-size:13px;margin-left:6px}
+.yr{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin-top:16px}
+.yr div{background:var(--bg);border-radius:8px;padding:10px 12px}
+.yr small{display:block;color:var(--mute);font-size:13px}
+.yr b{font:500 20px "Hanken Grotesk",sans-serif;white-space:nowrap}
+.warn{color:var(--pink);font-size:13px;margin:10px 0 0}
+details{margin-top:20px;color:var(--mute);font-size:14px}
+details li{margin:4px 0}
+
+.chk{display:flex;gap:10px;align-items:center;margin-top:14px;font-size:15px}
+.chk input{width:22px;height:22px}
+</style>
+</head><body>
+
+<header class="top"><div class="wrap">
+<h1>2026 재산세 계산기</h1>
+<p class="sub">주택 공시가격을 넣으면 재산세, 도시지역분, 지방교육세와 7월·9월 납부액을 바로 계산해요.</p>
+<div class="big"><b id="big">0원</b><span id="bigSub">1년 재산세 합계</span></div>
+<div class="bar" id="bar" role="img" aria-label="재산세 구성 막대"></div>
+<div class="legend" id="legend"></div>
+</div></header>
+<main class="main"><div class="wrap grid">
+<section class="panel" aria-label="입력">
+<h2>우리 집 조건</h2>
+<label for="price">주택 공시가격</label>
+<div class="row"><input id="price" type="number" inputmode="numeric" min="0" step="100" value="40000"><span class="unit">만 원</span></div>
+<p class="hint">아파트는 공동주택 공시가격, 단독주택은 개별주택가격이에요. 부동산 공시가격 알리미에서 확인할 수 있어요.</p>
+<div class="presets"><button data-p="20000">2억</button><button data-p="30000">3억</button><button data-p="40000">4억</button><button data-p="50000">5억</button><button data-p="60000">6억</button><button data-p="90000">9억</button><button data-p="120000">12억</button></div>
+<label>집이 몇 채인가요?</label>
+<div class="seg" role="group" aria-label="보유 주택 수"><button id="one" aria-pressed="true">1세대 1주택</button><button id="multi" aria-pressed="false">2주택 이상</button></div>
+<label class="chk"><input id="city" type="checkbox" checked> 도시지역분 포함 (도시지역 주택은 대부분 포함)</label>
+<p class="hint">한 채를 여럿이 공동으로 가졌다면 각자 지분만큼 나눠 내요.</p>
+</section>
+<section class="panel" aria-label="결과">
+<h2>계산 결과</h2>
+<table><tbody id="tb"></tbody></table>
+<p class="warn" id="warn"></p>
+<div class="yr" id="yr"></div>
+<details><summary>계산 기준 (2026년)</summary><ul>
+<li>과세표준 = 공시가격 × 공정시장가액비율 (1주택: 3억 이하 43% · 6억 이하 44% · 6억 초과 45% / 2주택 이상 60%)</li>
+<li>1주택 특례세율 (공시가격 9억 이하): 6천만 이하 0.05% · 1.5억 이하 3만+0.1% · 3억 이하 12만+0.2% · 초과 42만+0.35%</li>
+<li>표준세율: 6천만 이하 0.1% · 1.5억 이하 6만+0.15% · 3억 이하 19.5만+0.25% · 초과 57만+0.4%</li>
+<li>도시지역분 = 과세표준 × 0.14% · 지방교육세 = 재산세 × 20%</li>
+<li>주택분은 7월·9월에 절반씩 내고, 재산세와 도시지역분 합이 20만 원 이하면 보통 7월에 한 번에 내요</li>
+<li>세부담상한, 감면, 지자체 조례는 반영하지 않은 기본 계산이라 실제 고지서와 다를 수 있어요. 정확한 금액은 위택스에서 확인하세요</li>
+</ul></details>
+</section>
+</div></main>
+<script>
+const $=id=>document.getElementById(id);let one=true;
+const fmt=n=>Math.round(n).toLocaleString('ko-KR')+'원';
+function tax(p){
+ const rate=one?(p<=3e8?.43:p<=6e8?.44:.45):.60, b=p*rate, sp=one&&p<=9e8;
+ let t;
+ if(sp) t=b<=6e7?b*.0005:b<=1.5e8?3e4+(b-6e7)*.001:b<=3e8?12e4+(b-1.5e8)*.002:42e4+(b-3e8)*.0035;
+ else t=b<=6e7?b*.001:b<=1.5e8?6e4+(b-6e7)*.0015:b<=3e8?19.5e4+(b-1.5e8)*.0025:57e4+(b-3e8)*.004;
+ t=Math.floor(t/10)*10;
+ const c=$('city').checked?Math.floor(b*.0014/10)*10:0, e=Math.floor(t*.2/10)*10;
+ return {rate,b,t,c,e,sp,sum:t+c+e};
+}
+function calc(){
+ const p=(+$('price').value||0)*1e4, r=tax(p);
+ $('big').textContent=fmt(r.sum);
+ $('bigSub').textContent=`1년 재산세 합계 · ${one?(r.sp?'1주택 특례세율':'1주택 표준세율'):'2주택 이상 표준세율'}`;
+ const tot=r.sum||1;
+ $('bar').innerHTML=`<i style="width:${r.t/tot*100}%;background:#8fd3ff"></i><i style="width:${r.c/tot*100}%;background:#ffd166"></i><i style="width:${r.e/tot*100}%;background:#ff5c8a"></i>`;
+ $('legend').innerHTML=`<span><s style="background:#8fd3ff"></s>재산세 ${fmt(r.t)}</span><span><s style="background:#ffd166"></s>도시지역분 ${fmt(r.c)}</span><span><s style="background:#ff5c8a"></s>지방교육세 ${fmt(r.e)}</span>`;
+ $('tb').innerHTML=`<tr><td>공시가격</td><td>${fmt(p)}</td></tr><tr><td>공정시장가액비율</td><td>${Math.round(r.rate*100)}%</td></tr><tr><td>과세표준</td><td>${fmt(r.b)}</td></tr><tr><td>재산세 <span class="rate">${r.sp?'특례세율':'표준세율'}</span></td><td>${fmt(r.t)}</td></tr><tr><td>도시지역분 <span class="rate">0.14%</span></td><td>${fmt(r.c)}</td></tr><tr><td>지방교육세 <span class="rate">재산세의 20%</span></td><td>${fmt(r.e)}</td></tr><tr class="net"><td>1년 합계</td><td>${fmt(r.sum)}</td></tr>`;
+ const once=(r.t+r.c)<=2e5;
+ $('yr').innerHTML=once?`<div><small>7월 16~31일 (한 번에)</small><b>${fmt(r.sum)}</b></div><div><small>9월</small><b>0원</b></div>`:`<div><small>7월 16~31일</small><b>${fmt(r.sum/2)}</b></div><div><small>9월 16~30일</small><b>${fmt(r.sum/2)}</b></div>`;
+ $('warn').textContent=one&&p>9e8?'공시가격 9억 원 초과는 특례세율 대신 표준세율이 적용돼요. 1주택 12억 원 초과면 종부세도 따로 나올 수 있어요.':'';
+}
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{$('price').value=b.dataset.p;calc();});
+function setOne(v){one=v;$('one').setAttribute('aria-pressed',v);$('multi').setAttribute('aria-pressed',!v);calc();}
+$('one').onclick=()=>setOne(true);$('multi').onclick=()=>setOne(false);
+['price','city'].forEach(id=>$(id).addEventListener('input',calc));
+calc();
+</script>
+
+<p style="text-align:center;font-size:13px;color:#888;margin:24px 16px">정보 제공용 계산이며 실제 금액과 다를 수 있어요.</p>
+</body></html>
