@@ -1,0 +1,46 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>군적금 계산기 2026</title>
+<style>
+body{margin:0;background:#F1F3F6;font-family:'Noto Sans KR',system-ui,sans-serif;color:#222}
+.wrap{max-width:520px;margin:0 auto;padding:16px}
+h1{background:#1B2A4A;color:#fff;font-size:20px;margin:0 -16px 16px;padding:18px 16px;text-align:center}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font-weight:700;margin:12px 0 6px}
+input,select{width:100%;box-sizing:border-box;font-size:17px;padding:10px;border:1px solid #cfd5dd;border-radius:10px}
+.row{display:flex;gap:10px}.row>div{flex:1}
+.res div{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eef0f3;font-size:16px}
+.big{font-size:26px;font-weight:900;color:#D64541;text-align:center;margin:10px 0}
+.note{font-size:13px;color:#666;line-height:1.6}
+.warn{color:#D64541;font-size:14px;font-weight:700}
+</style></head><body><div class="wrap">
+<h1>군적금(장병내일준비적금) 계산기 2026</h1>
+<div class="card">
+<label>복무 기간</label>
+<select id="m"><option value="18">육군·해병·상근예비역 18개월</option><option value="20">해군 20개월</option><option value="21">공군·사회복무요원 21개월</option><option value="24">대체복무요원 24개월</option><option value="custom">남은 기간 직접 입력</option></select>
+<div id="cw" style="display:none"><label>남은 납입 개월 수</label><input id="mc" type="number" min="1" max="24" value="12"></div>
+<div class="row"><div><label>은행 1 월 납입(원)</label><input id="a1" type="number" min="0" max="300000" step="10000" value="300000"></div>
+<div><label>금리(연 %)</label><input id="r1" type="number" step="0.1" value="5"></div></div>
+<div class="row"><div><label>은행 2 월 납입(원)</label><input id="a2" type="number" min="0" max="300000" step="10000" value="250000"></div>
+<div><label>금리(연 %)</label><input id="r2" type="number" step="0.1" value="5"></div></div>
+<p id="w" class="warn"></p>
+</div>
+<div class="card res">
+<div><span>낸 원금</span><b id="p"></b></div>
+<div><span>정부 매칭지원금(100%)</span><b id="mt"></b></div>
+<div><span>이자(단리, 비과세 가정)</span><b id="it"></b></div>
+<p class="big" id="t"></p>
+<p class="note">받는 돈 = 원금 + 매칭지원금(원금의 100%) + 이자. 매칭지원금에는 이자가 붙지 않는 것으로 계산했어요.<br>한도: 1인 합계 월 55만 원, 은행별 월 30만 원. 중도해지하면 매칭지원금을 받지 못해요.<br>금리는 은행·가입 기간마다 다르니 내 통장 금리를 넣어 보세요. 2026년 12월 기준 안내 자료로 만든 참고용 계산기예요.</p>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);const won=v=>Math.round(v).toLocaleString('ko-KR')+'원';
+function calc(){const sel=$('m').value;$('cw').style.display=sel==='custom'?'block':'none';
+const n=sel==='custom'?Math.max(1,Math.min(24,+$('mc').value||1)):+sel;
+let a1=Math.max(0,+$('a1').value||0),a2=Math.max(0,+$('a2').value||0),w=[];
+if(a1>300000){a1=300000;w.push('은행별 한도는 월 30만 원이에요.')}
+if(a2>300000){a2=300000;w.push('은행별 한도는 월 30만 원이에요.')}
+if(a1+a2>550000){w.push('1인 합계 한도는 월 55만 원이에요. 55만 원까지만 계산했어요.');a2=Math.max(0,550000-a1)}
+$('w').textContent=[...new Set(w)].join(' ');
+const p=(a1+a2)*n,i=(a1*(+$('r1').value||0)+a2*(+$('r2').value||0))/100/12*n*(n+1)/2;
+$('p').textContent=won(p);$('mt').textContent=won(p);$('it').textContent=won(i);$('t').textContent='전역 때 약 '+won(p*2+i);}
+document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',calc));calc();
+</script></body></html>
