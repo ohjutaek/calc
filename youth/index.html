@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>청년미래적금계산기 2027 3차 기여금 계산</title>
+<style>
+:root{--n:#1B2A4A;--r:#D64541;--b:#2E6DB4}
+*{box-sizing:border-box}body{margin:0;background:#F1F3F6;font:16px/1.6 system-ui,'Noto Sans KR',sans-serif;color:#222}
+.w{max-width:560px;margin:0 auto;padding:16px}
+header{background:var(--n);color:#fff;border-radius:14px;padding:18px;text-align:center}
+h1{font-size:22px;margin:0}header p{margin:4px 0 0;font-size:14px;opacity:.85}
+.c{background:#fff;border-radius:14px;padding:18px;margin-top:12px}
+label{display:block;font-weight:700;margin:12px 0 4px}
+input,select{width:100%;font-size:18px;padding:12px;border:1px solid #cfd5de;border-radius:10px}
+.res{font-size:30px;font-weight:800;color:var(--b);text-align:center;margin:6px 0}
+.row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee}
+.row b{color:var(--r)}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px;border-bottom:1px solid #eee;text-align:right}th:first-child,td:first-child{text-align:left}
+.note{font-size:13px;color:#666}
+</style></head><body><div class="w">
+<header><h1>청년미래적금계산기 2027</h1><p>3차 우대형 15%·지방 중소기업 25% 반영 · 정부 기여금 계산</p></header>
+<div class="c">
+<label for="m">월 납입액 (원, 최대 50만 원)</label><input id="m" type="number" inputmode="numeric" value="500000" min="0" max="500000" step="10000">
+<label for="n">납입 개월 수 (최대 36개월)</label><input id="n" type="number" inputmode="numeric" value="36" min="1" max="36">
+<label for="t">유형</label>
+<select id="t"><option value="6">일반형 6%</option><option value="12">우대형 12% (1·2차 기준)</option><option value="15" selected>우대형 15% (3차부터)</option><option value="25">지방 중소기업 재직자 25% (3차부터)</option></select>
+<label for="i">은행 금리 (연 %, 모르면 0)</label><input id="i" type="number" inputmode="decimal" value="0" step="0.1" min="0">
+<div class="note">금리는 가입 은행·우대조건마다 달라요. 넣으면 단리로 이자를 함께 계산해요(이자소득세 면제).</div>
+</div>
+<div class="c">
+<div class="res" id="tot">-</div>
+<div class="row"><span>내가 넣은 돈</span><span id="p">-</span></div>
+<div class="row"><span>정부 기여금</span><b id="g">-</b></div>
+<div class="row"><span>은행 이자 (단리·비과세)</span><span id="it">-</span></div>
+</div>
+<div class="c"><b>월 50만 원 · 36개월 기준 비교</b><table id="tb"></table></div>
+<p class="note">정부 기여금 = 납입액 × 기여금 비율로 단순 계산한 참고용 값입니다. 3차 모집(2027년 1분기 예정) 세부 조건과 지급 방식은 금융위원회·서민금융진흥원 공고를 확인하세요. 기준: 금융위원회 2026.12.3 발표.</p>
+</div>
+<script>
+{const $=id=>document.getElementById(id);const f=v=>Math.round(v).toLocaleString('ko-KR')+'원';
+function calc(){let m=Math.min(Math.max(+$('m').value||0,0),500000),n=Math.min(Math.max(Math.round(+$('n').value||0),0),36),r=+$('t').value,i=(+$('i').value||0)/100;
+const p=m*n,g=p*r/100;let it=0;for(let k=1;k<=n;k++)it+=m*i*(n-k+1)/12;
+$('p').textContent=f(p);$('g').textContent=f(g);$('it').textContent=i?f(it):'금리 입력 시 계산';$('tot').textContent='만기 약 '+f(p+g+it);
+$('tb').innerHTML='<tr><th>유형</th><th>기여금</th></tr>'+[['일반형 6%',6],['우대형 12%',12],['3차 우대형 15%',15],['지방 중소기업 25%',25]].map(x=>'<tr><td>'+x[0]+'</td><td>'+f(18000000*x[1]/100)+'</td></tr>').join('');}
+['m','n','t','i'].forEach(x=>$(x).addEventListener('input',calc));calc();}
+</script></body></html>
