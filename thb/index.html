@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>태국환율계산기 2026 바트↔원</title>
+<style>
+:root{--n:#1B2A4A;--r:#D64541;--b:#2E6DB4}
+*{box-sizing:border-box}body{margin:0;background:#F1F3F6;font:16px/1.6 system-ui,'Noto Sans KR',sans-serif;color:#222}
+.w{max-width:560px;margin:0 auto;padding:16px}
+header{background:var(--n);color:#fff;border-radius:14px;padding:18px;text-align:center}
+h1{font-size:22px;margin:0}header p{margin:4px 0 0;font-size:14px;opacity:.85}
+.c{background:#fff;border-radius:14px;padding:18px;margin-top:12px}
+label{display:block;font-weight:700;margin:12px 0 4px}
+input,select{width:100%;font-size:18px;padding:12px;border:1px solid #cfd5de;border-radius:10px}
+.tabs{display:flex;gap:8px}.tabs button{flex:1;padding:12px;font-size:16px;font-weight:700;border:2px solid var(--n);background:#fff;color:var(--n);border-radius:10px;min-height:44px}
+.tabs button.on{background:var(--n);color:#fff}
+.res{font-size:30px;font-weight:800;color:var(--b);text-align:center;margin:6px 0}
+.sub{text-align:center;color:#555;font-size:14px}
+.fee{color:var(--r);font-weight:700;text-align:center}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px;border-bottom:1px solid #eee;text-align:right}th:first-child,td:first-child{text-align:left}
+.note{font-size:13px;color:#666}
+</style></head><body><div class="w">
+<header><h1>태국환율계산기 2026</h1><p>바트↔원 환산 · 태국 ATM 수수료 계산</p></header>
+<div class="c">
+<div class="tabs"><button id="t1" class="on" type="button">바트 → 원</button><button id="t2" type="button">원 → 바트</button></div>
+<label for="amt" id="al">바트 금액</label><input id="amt" type="number" inputmode="decimal" value="10000" min="0">
+<label for="rate">1바트 환율(원)</label><input id="rate" type="number" inputmode="decimal" step="0.01" value="38.91">
+<div class="note">기본값: 2026년 12월 9일 한국수출입은행 고시 매매기준율 38.91원. 은행 현찰 환율이나 트래블카드 충전 환율을 넣으면 그 기준으로 계산됩니다.</div>
+<div class="res" id="out">-</div><div class="sub" id="outs"></div>
+</div>
+<div class="c">
+<label for="atm">태국 ATM 인출 횟수 (1회 220바트 기준)</label>
+<select id="atm"><option value="0">ATM 안 씀</option><option value="1" selected>1회</option><option value="2">2회</option><option value="3">3회</option><option value="5">5회</option></select>
+<div class="fee" id="fee"></div>
+<div class="note">태국 현지 ATM은 외국 카드 인출 시 1회 220바트 안팎이 붙는 것으로 안내됩니다. 은행에 따라 더 붙는 곳도 있으니 ATM 화면을 확인하세요.</div>
+</div>
+<div class="c"><b>빠른 환산표</b><table id="tb"></table></div>
+<p class="note">참고용 계산입니다. 실제 환전 금액은 은행·카드의 환율 우대와 수수료에 따라 달라집니다.</p>
+</div>
+<script>
+{const $=id=>document.getElementById(id);let mode=1;
+const fmt=n=>Math.round(n).toLocaleString('ko-KR');
+function calc(){const r=parseFloat($('rate').value)||0,a=parseFloat($('amt').value)||0;
+if(mode===1){$('out').textContent=fmt(a*r)+' 원';$('outs').textContent=a.toLocaleString('ko-KR')+'바트 × '+r+'원';}
+else{$('out').textContent=r?fmt(a/r)+' 바트':'-';$('outs').textContent=a.toLocaleString('ko-KR')+'원 ÷ '+r+'원';}
+const n=+$('atm').value;$('fee').textContent=n?('ATM 수수료 '+(220*n)+'바트 ≈ '+fmt(220*n*r)+'원'):'';
+const rows=mode===1?[100,500,1000,3000,5000,10000,30000].map(b=>[b.toLocaleString('ko-KR')+'바트',fmt(b*r)+'원']):[50000,100000,300000,500000,1000000].map(w=>[w.toLocaleString('ko-KR')+'원',r?fmt(w/r)+'바트':'-']);
+$('tb').innerHTML='<tr><th>'+(mode===1?'바트':'원화')+'</th><th>'+(mode===1?'원화':'바트')+'</th></tr>'+rows.map(x=>'<tr><td>'+x[0]+'</td><td>'+x[1]+'</td></tr>').join('');}
+function set(m){mode=m;$('t1').classList.toggle('on',m===1);$('t2').classList.toggle('on',m===2);$('al').textContent=m===1?'바트 금액':'원화 금액';$('amt').value=m===1?10000:1000000;calc();}
+$('t1').onclick=()=>set(1);$('t2').onclick=()=>set(2);['amt','rate','atm'].forEach(i=>$(i).addEventListener('input',calc));calc();}
+</script></body></html>
