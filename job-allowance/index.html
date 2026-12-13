@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>구직촉진수당 계산기 2027</title>
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#F1F3F6;color:#1f2430;font:16px/1.55 -apple-system,'Noto Sans KR','Malgun Gothic',sans-serif}
+header{background:#1B2A4A;color:#fff;padding:22px 16px;text-align:center}
+h1{margin:0;font-size:24px}
+header p{margin:6px 0 0;font-size:14px;opacity:.85}
+main{max-width:560px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:14px;padding:18px;margin-bottom:14px}
+label{display:block;font-weight:700;margin:12px 0 6px}
+label:first-child{margin-top:0}
+select,input{width:100%;font-size:16px;padding:12px;border:1px solid #cfd5df;border-radius:10px;background:#fff}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;min-height:44px;border:1px solid #cfd5df;background:#fff;border-radius:10px;font-size:16px;font-weight:700;color:#1B2A4A}
+.seg button.on{background:#1B2A4A;color:#fff;border-color:#1B2A4A}
+.row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #eef0f4}
+.row:last-child{border:0}
+.row b{color:#2E6DB4;text-align:right}
+.big{font-size:30px;font-weight:800;color:#D64541;text-align:center;margin:6px 0 2px}
+.ok{color:#0a7a3e;font-weight:800}.no{color:#D64541;font-weight:800}
+.note{font-size:13px;color:#667;line-height:1.6}
+</style></head><body>
+<header><h1>구직촉진수당 계산기</h1><p>가구원 수·소득·재산·부양가족을 넣으면 조건과 6개월 수령액을 보여 줘요</p></header>
+<main>
+<div class="card">
+<label>기준 연도</label>
+<div class="seg" id="yr"><button data-y="2026">2026년 (월 60만 원)</button><button data-y="2027" class="on">2027년 (월 65만 원)</button></div>
+<label for="hh">가구원 수</label>
+<select id="hh"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option></select>
+<label for="inc">가구 전체 월 소득 (원)</label>
+<input id="inc" inputmode="numeric" placeholder="예: 3,500,000">
+<label for="asset">가구원 재산 합계 (원)</label>
+<input id="asset" inputmode="numeric" placeholder="예: 200,000,000">
+<label for="age">신청하는 사람 나이 (만)</label>
+<input id="age" inputmode="numeric" placeholder="예: 29">
+<label for="dep">부양가족 수 (만 18세 이하·만 70세 이상·중증장애인)</label>
+<select id="dep"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+</div>
+<div class="card" id="out"></div>
+<p class="note">· 기준 중위소득: 보건복지부 2026년·2027년 고시값. 1유형 요건심사형은 가구 중위소득 60% 이하, 재산 4억 원 이하(만 15~34세 5억 원), 최근 2년 100일 또는 800시간 이상 취업경험이 필요해요.<br>
+· 실제 심사의 '소득'은 건강보험료 등 공식 산정 방식으로 따져 이 계산과 다를 수 있어요. 참고용으로만 쓰세요.<br>
+· 부양가족 추가는 1명당 월 10만 원, 최대 40만 원(현행)으로 계산했어요. 2027년 월 65만 원의 적용 대상·시작일은 2027년 1월 고용노동부 공고로 확인하세요.</p>
+</main>
+<script>
+{
+const MED={2026:[2564238,4199292,5359036,6494738,7556719,8555952,9515150],2027:[2736042,4480645,5718091,6929885,8063019,9129201,10152665]};
+const BASE={2026:600000,2027:650000};
+let year=2027;
+const $=id=>document.getElementById(id);
+const num=v=>Number(String(v).replace(/[^0-9]/g,''))||0;
+const won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
+function calc(){
+ const hh=+$('hh').value,inc=num($('inc').value),asset=num($('asset').value),age=num($('age').value),dep=+$('dep').value;
+ const m=MED[year][hh-1],l60=Math.round(m*.6),l120=Math.round(m*1.2);
+ const youth=age>=15&&age<=34, assetLim=youth?500000000:400000000;
+ const monthly=BASE[year]+Math.min(dep,4)*100000;
+ const incOk=$('inc').value?inc<=l60:null, assetOk=$('asset').value?asset<=assetLim:null, ageOk=$('age').value?(age>=15&&age<=69):null;
+ const tag=v=>v===null?'<span>입력 전</span>':v?'<span class="ok">충족</span>':'<span class="no">초과</span>';
+ let youthLine='';
+ if(youth&&$('inc').value&&!incOk&&inc<=l120) youthLine='<div class="row"><span>청년특례(선발형)</span><b>중위소득 120% 이하라 신청 가능 (선발)</b></div>';
+ $('out').innerHTML=`<div class="big">${won(monthly*6)}</div><p style="text-align:center;margin:0 0 10px;color:#556">6개월 예상 수령액 (월 ${won(monthly)})</p>
+ <div class="row"><span>${hh}인 가구 중위소득 60%</span><b>${won(l60)}</b></div>
+ <div class="row"><span>가구 소득 조건</span>${tag(incOk)}</div>
+ <div class="row"><span>재산 조건 (${youth?'청년 5억':'4억'} 원 이하)</span>${tag(assetOk)}</div>
+ <div class="row"><span>나이 조건 (만 15~69세)</span>${tag(ageOk)}</div>${youthLine}`;
+}
+document.querySelectorAll('#yr button').forEach(b=>b.addEventListener('click',()=>{year=+b.dataset.y;document.querySelectorAll('#yr button').forEach(x=>x.classList.toggle('on',x===b));calc();}));
+['hh','inc','asset','age','dep'].forEach(id=>$(id).addEventListener('input',e=>{
+ if(['inc','asset'].includes(id)){const v=num(e.target.value);e.target.value=v?v.toLocaleString('ko-KR'):'';}
+ calc();}));
+calc();
+}
+</script></body></html>
